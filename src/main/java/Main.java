@@ -150,9 +150,24 @@ public class Main {
 
             tokens = commandTokens;
 
-            if (tokens.isEmpty()) {
-                continue;
-            }
+if (stderrRedirect != null) {
+    try {
+        File errFile = new File(stderrRedirect);
+
+        File parent = errFile.getParentFile();
+        if (parent != null) {
+            parent.mkdirs();
+        }
+
+        new PrintWriter(errFile).close();
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+}
+
+if (tokens.isEmpty()) {
+    continue;
+}
 
             String command = tokens.get(0);
 
