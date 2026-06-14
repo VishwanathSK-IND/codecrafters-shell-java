@@ -30,18 +30,27 @@ public class Main {
         StringBuilder current = new StringBuilder();
 
         boolean inSingleQuote = false;
+        boolean inDoubleQuote = false;
 
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
 
-            if (c == '\'') {
+            if (c == '\'' && !inDoubleQuote) {
                 inSingleQuote = !inSingleQuote;
-            } else if (Character.isWhitespace(c) && !inSingleQuote) {
+            }
+            else if (c == '"' && !inSingleQuote) {
+                inDoubleQuote = !inDoubleQuote;
+            }
+            else if (Character.isWhitespace(c)
+                    && !inSingleQuote
+                    && !inDoubleQuote) {
+
                 if (current.length() > 0) {
                     tokens.add(current.toString());
                     current.setLength(0);
                 }
-            } else {
+            }
+            else {
                 current.append(c);
             }
         }
@@ -89,6 +98,7 @@ public class Main {
                     }
                     System.out.print(tokens.get(i));
                 }
+
                 System.out.println();
             }
 
@@ -105,20 +115,15 @@ public class Main {
                 try {
 
                     File targetDir;
-
                     String path = tokens.get(1);
 
                     if (path.equals("~")) {
-
-                        String home = System.getenv("HOME");
-                        targetDir = new File(home);
-
-                    } else if (new File(path).isAbsolute()) {
-
+                        targetDir = new File(System.getenv("HOME"));
+                    }
+                    else if (new File(path).isAbsolute()) {
                         targetDir = new File(path);
-
-                    } else {
-
+                    }
+                    else {
                         targetDir = new File(currentDirectory, path);
                     }
 
@@ -150,7 +155,8 @@ public class Main {
                         || target.equals("cd")) {
 
                     System.out.println(target + " is a shell builtin");
-                } else {
+                }
+                else {
 
                     String executablePath = findExecutable(target);
 
@@ -170,8 +176,14 @@ public class Main {
 
                     try {
 
-                        ProcessBuilder pb = new ProcessBuilder(tokens);
+                        List<String> processArgs = new ArrayList<>();
+                        processArgs.add(command);
 
+                        for (int i = 1; i < tokens.size(); i++) {
+                            processArgs.add(tokens.get(i));
+                        }
+
+                        ProcessBuilder pb = new ProcessBuilder(processArgs);
                         pb.directory(currentDirectory);
                         pb.inheritIO();
 
