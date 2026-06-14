@@ -117,7 +117,10 @@ public class Main {
             }
 
             String stdoutRedirect = null;
-            String stderrRedirect = null;
+String stderrRedirect = null;
+
+boolean appendStdout = false;
+boolean appendStderr = false;
 
             List<String> commandTokens = new ArrayList<>();
 
@@ -126,15 +129,24 @@ public class Main {
                 String token = tokens.get(i);
 
                 if (token.equals(">") || token.equals("1>")) {
+    if (i + 1 < tokens.size()) {
+        stdoutRedirect = tokens.get(i + 1);
+        appendStdout = false;
+    }
 
-                    if (i + 1 < tokens.size()) {
-                        stdoutRedirect = tokens.get(i + 1);
-                    }
+    i++;
+    continue;
+}
 
-                    i++;
-                    continue;
-                }
+if (token.equals(">>") || token.equals("1>>")) {
+    if (i + 1 < tokens.size()) {
+        stdoutRedirect = tokens.get(i + 1);
+        appendStdout = true;
+    }
 
+    i++;
+    continue;
+}
                 if (token.equals("2>")) {
 
                     if (i + 1 < tokens.size()) {
@@ -191,7 +203,7 @@ if (tokens.isEmpty()) {
                 if (stdoutRedirect != null) {
 
                     try (PrintWriter writer =
-                            new PrintWriter(new FileWriter(stdoutRedirect))) {
+                            new PrintWriter(new FileWriter(stdoutRedirect, appendStdout))) {
 
                         writer.println(output.toString());
 
@@ -209,7 +221,7 @@ if (tokens.isEmpty()) {
                 if (stdoutRedirect != null) {
 
                     try (PrintWriter writer =
-                            new PrintWriter(new FileWriter(stdoutRedirect))) {
+                            new PrintWriter(new FileWriter(stdoutRedirect, appendStdout))) {
 
                         writer.println(currentDirectory.getAbsolutePath());
 
@@ -295,7 +307,7 @@ if (tokens.isEmpty()) {
                 if (stdoutRedirect != null) {
 
                     try (PrintWriter writer =
-                            new PrintWriter(new FileWriter(stdoutRedirect))) {
+                            new PrintWriter(new FileWriter(stdoutRedirect, appendStdout))) {
 
                         writer.println(result);
 
@@ -321,7 +333,11 @@ if (tokens.isEmpty()) {
                         pb.directory(currentDirectory);
 
                         if (stdoutRedirect != null) {
-                            pb.redirectOutput(new File(stdoutRedirect));
+                            if (appendStdout) {
+                                pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(stdoutRedirect)));
+                            } else {
+                                pb.redirectOutput(new File(stdoutRedirect));
+                            }
                         }
 
                         if (stderrRedirect != null) {
