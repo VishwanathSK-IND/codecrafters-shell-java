@@ -23,6 +23,41 @@ public class Main {
         }
     }
 
+    private static void reapJobs(List<Job> jobs) {
+        List<Job> completedJobs = new ArrayList<>();
+
+        for (int i = 0; i < jobs.size(); i++) {
+            Job job = jobs.get(i);
+
+            if (!job.process.isAlive()) {
+                job.status = "Done";
+            }
+
+            if (job.status.equals("Done")) {
+                String commandText = job.command.replaceAll("\\s*&\\s*$", "");
+                String marker = " ";
+
+                if (i == jobs.size() - 1) {
+                    marker = "+";
+                } else if (i == jobs.size() - 2) {
+                    marker = "-";
+                }
+
+                System.out.printf(
+                    "[%d]%s  %-24s%s%n",
+                    job.jobNumber,
+                    marker,
+                    job.status,
+                    commandText
+                );
+
+                completedJobs.add(job);
+            }
+        }
+
+        jobs.removeAll(completedJobs);
+    }
+
     public static String findExecutable(String command) {
         String pathEnv = System.getenv("PATH");
 
@@ -120,6 +155,7 @@ public class Main {
 
         while (true) {
 
+            reapJobs(jobs);
             System.out.print("$ ");
 
             String input = scanner.nextLine();
@@ -310,7 +346,7 @@ if (tokens.isEmpty()) {
             }
 
             else if (command.equals("jobs")) {
-                List<Job> jobsToRemove = new ArrayList<>();
+                reapJobs(jobs);
 
                 for (int i = 0; i < jobs.size(); i++) {
                     Job job = jobs.get(i);
@@ -322,29 +358,15 @@ if (tokens.isEmpty()) {
                         marker = "-";
                     }
 
-                    if (!job.process.isAlive()) {
-                        job.status = "Done";
-                    }
-
-                    String commandText = job.command;
-                    if (job.status.equals("Done")) {
-                        commandText = commandText.replaceAll("\\s*&\\s*$", "");
-                    }
-
                     System.out.printf(
                         "[%d]%s  %-24s%s%n",
                         job.jobNumber,
                         marker,
                         job.status,
-                        commandText
+                        job.command
                     );
-
-                    if (job.status.equals("Done")) {
-                        jobsToRemove.add(job);
-                    }
                 }
 
-                jobs.removeAll(jobsToRemove);
                 continue;
             }
 
