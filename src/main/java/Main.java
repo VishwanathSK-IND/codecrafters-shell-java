@@ -37,11 +37,30 @@ public class Main {
 
             char c = input.charAt(i);
 
+            // Backslash outside quotes
             if (!inSingleQuote && !inDoubleQuote && c == '\\') {
 
                 if (i + 1 < input.length()) {
                     current.append(input.charAt(i + 1));
                     i++;
+                }
+            }
+
+            // Backslash inside double quotes
+            else if (inDoubleQuote && c == '\\') {
+
+                if (i + 1 < input.length()) {
+
+                    char next = input.charAt(i + 1);
+
+                    if (next == '"' || next == '\\') {
+                        current.append(next);
+                        i++;
+                    } else {
+                        current.append('\\');
+                    }
+                } else {
+                    current.append('\\');
                 }
             }
 
