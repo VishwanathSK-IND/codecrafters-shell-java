@@ -116,20 +116,36 @@ public class Main {
                 continue;
             }
 
-            String redirectFile = null;
+            String stdoutRedirect = null;
+            String stderrRedirect = null;
+
             List<String> commandTokens = new ArrayList<>();
 
             for (int i = 0; i < tokens.size(); i++) {
 
-                if (tokens.get(i).equals(">") || tokens.get(i).equals("1>")) {
+                String token = tokens.get(i);
+
+                if (token.equals(">") || token.equals("1>")) {
 
                     if (i + 1 < tokens.size()) {
-                        redirectFile = tokens.get(i + 1);
+                        stdoutRedirect = tokens.get(i + 1);
                     }
-                    break;
+
+                    i++;
+                    continue;
                 }
 
-                commandTokens.add(tokens.get(i));
+                if (token.equals("2>")) {
+
+                    if (i + 1 < tokens.size()) {
+                        stderrRedirect = tokens.get(i + 1);
+                    }
+
+                    i++;
+                    continue;
+                }
+
+                commandTokens.add(token);
             }
 
             tokens = commandTokens;
@@ -157,10 +173,10 @@ public class Main {
                     output.append(tokens.get(i));
                 }
 
-                if (redirectFile != null) {
+                if (stdoutRedirect != null) {
 
                     try (PrintWriter writer =
-                            new PrintWriter(new FileWriter(redirectFile))) {
+                            new PrintWriter(new FileWriter(stdoutRedirect))) {
 
                         writer.println(output.toString());
 
@@ -175,10 +191,10 @@ public class Main {
 
             else if (command.equals("pwd")) {
 
-                if (redirectFile != null) {
+                if (stdoutRedirect != null) {
 
                     try (PrintWriter writer =
-                            new PrintWriter(new FileWriter(redirectFile))) {
+                            new PrintWriter(new FileWriter(stdoutRedirect))) {
 
                         writer.println(currentDirectory.getAbsolutePath());
 
@@ -261,10 +277,10 @@ public class Main {
                     }
                 }
 
-                if (redirectFile != null) {
+                if (stdoutRedirect != null) {
 
                     try (PrintWriter writer =
-                            new PrintWriter(new FileWriter(redirectFile))) {
+                            new PrintWriter(new FileWriter(stdoutRedirect))) {
 
                         writer.println(result);
 
@@ -289,11 +305,22 @@ public class Main {
 
                         pb.directory(currentDirectory);
 
-                        if (redirectFile != null) {
-                            pb.redirectOutput(new File(redirectFile));
-                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
-                        } else {
+                        if (stdoutRedirect != null) {
+                            pb.redirectOutput(new File(stdoutRedirect));
+                        }
+
+                        if (stderrRedirect != null) {
+                            pb.redirectError(new File(stderrRedirect));
+                        }
+
+                        if (stdoutRedirect == null && stderrRedirect == null) {
                             pb.inheritIO();
+                        }
+                        else if (stdoutRedirect == null) {
+                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                        }
+                        else if (stderrRedirect == null) {
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
 
                         Process process = pb.start();
