@@ -3,7 +3,7 @@ import java.io.File;
 import java.io.PrintWriter;
 import java.io.FileWriter;
 import java.util.ArrayList;
-import java.util.List;
+import java.util.List; 
 
 public class Main {
 
@@ -20,6 +20,27 @@ public class Main {
             this.command = command;
             this.status = status;
             this.process = process;
+        }
+    }
+
+    private static int getNextJobNumber(List<Job> jobs) {
+        int jobNumber = 1;
+
+        while (true) {
+            boolean used = false;
+
+            for (Job job : jobs) {
+                if (job.jobNumber == jobNumber) {
+                    used = true;
+                    break;
+                }
+            }
+
+            if (!used) {
+                return jobNumber;
+            }
+
+            jobNumber++;
         }
     }
 
@@ -152,7 +173,6 @@ public class Main {
 
         File currentDirectory = new File(System.getProperty("user.dir"));
         List<Job> jobs = new ArrayList<>();
-        int nextJobNumber = 1;
 
         while (true) {
 
@@ -476,10 +496,9 @@ if (tokens.isEmpty()) {
                         Process process = pb.start();
 
                         if (isBackgroundJob) {
-                            int jobNumber = nextJobNumber;
+                            int jobNumber = getNextJobNumber(jobs);
                             jobs.add(new Job(jobNumber, process.pid(), String.join(" ", tokens) + " &", "Running", process));
                             System.out.println("[" + jobNumber + "] " + process.pid());
-                            nextJobNumber++;
                         } else {
                             process.waitFor();
                         }
