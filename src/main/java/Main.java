@@ -7,6 +7,20 @@ import java.util.List;
 
 public class Main {
 
+    static class Job {
+        int jobNumber;
+        long pid;
+        String command;
+        String status;
+
+        Job(int jobNumber, long pid, String command, String status) {
+            this.jobNumber = jobNumber;
+            this.pid = pid;
+            this.command = command;
+            this.status = status;
+        }
+    }
+
     public static String findExecutable(String command) {
         String pathEnv = System.getenv("PATH");
 
@@ -99,6 +113,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         File currentDirectory = new File(System.getProperty("user.dir"));
+        List<Job> jobs = new ArrayList<>();
         int nextJobNumber = 1;
 
         while (true) {
@@ -293,6 +308,14 @@ if (tokens.isEmpty()) {
             }
 
             else if (command.equals("jobs")) {
+                for (Job job : jobs) {
+                    System.out.printf(
+                        "[%d]+  %-24s%s%n",
+                        job.jobNumber,
+                        job.status,
+                        job.command
+                    );
+                }
                 continue;
             }
 
@@ -386,7 +409,9 @@ if (tokens.isEmpty()) {
                         Process process = pb.start();
 
                         if (isBackgroundJob) {
-                            System.out.println("[" + nextJobNumber + "] " + process.pid());
+                            int jobNumber = nextJobNumber;
+                            jobs.add(new Job(jobNumber, process.pid(), String.join(" ", tokens) + " &", "Running"));
+                            System.out.println("[" + jobNumber + "] " + process.pid());
                             nextJobNumber++;
                         } else {
                             process.waitFor();
