@@ -286,6 +286,10 @@ if (tokens.isEmpty()) {
                 }
             }
 
+            else if (command.equals("jobs")) {
+                continue;
+            }
+
             else if (command.equals("type")) {
 
                 if (tokens.size() < 2) {
@@ -300,7 +304,8 @@ if (tokens.isEmpty()) {
                         || target.equals("exit")
                         || target.equals("type")
                         || target.equals("pwd")
-                        || target.equals("cd")) {
+                        || target.equals("cd")
+                        || target.equals("jobs")) {
 
                     result = target + " is a shell builtin";
                 }
