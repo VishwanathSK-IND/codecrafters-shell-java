@@ -347,13 +347,25 @@ if (tokens.isEmpty()) {
             }
 
             else if (command.equals("jobs")) {
-                for (int i = 0; i < jobs.size(); i++) {
-                    Job job = jobs.get(i);
-                    String marker = " ";
+                List<Job> snapshot = new ArrayList<>(jobs);
+                List<Job> completedJobs = new ArrayList<>();
 
-                    if (i == jobs.size() - 1) {
+                for (int i = 0; i < snapshot.size(); i++) {
+                    Job job = snapshot.get(i);
+
+                    if (!job.process.isAlive()) {
+                        job.status = "Done";
+                    }
+
+                    String commandText = job.command;
+                    if (job.status.equals("Done")) {
+                        commandText = commandText.replaceAll("\\s*&\\s*$", "");
+                    }
+
+                    String marker = " ";
+                    if (i == snapshot.size() - 1) {
                         marker = "+";
-                    } else if (i == jobs.size() - 2) {
+                    } else if (i == snapshot.size() - 2) {
                         marker = "-";
                     }
 
@@ -362,10 +374,15 @@ if (tokens.isEmpty()) {
                         job.jobNumber,
                         marker,
                         job.status,
-                        job.command
+                        commandText
                     );
+
+                    if (job.status.equals("Done")) {
+                        completedJobs.add(job);
+                    }
                 }
 
+                jobs.removeAll(completedJobs);
                 continue;
             }
 
