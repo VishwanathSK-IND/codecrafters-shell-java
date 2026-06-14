@@ -25,9 +25,10 @@ public class Main {
 
     private static void reapJobs(List<Job> jobs) {
         List<Job> completedJobs = new ArrayList<>();
+        List<Job> snapshot = new ArrayList<>(jobs);
 
-        for (int i = 0; i < jobs.size(); i++) {
-            Job job = jobs.get(i);
+        for (int i = 0; i < snapshot.size(); i++) {
+            Job job = snapshot.get(i);
 
             if (!job.process.isAlive()) {
                 job.status = "Done";
@@ -37,9 +38,9 @@ public class Main {
                 String commandText = job.command.replaceAll("\\s*&\\s*$", "");
                 String marker = " ";
 
-                if (i == jobs.size() - 1) {
+                if (i == snapshot.size() - 1) {
                     marker = "+";
-                } else if (i == jobs.size() - 2) {
+                } else if (i == snapshot.size() - 2) {
                     marker = "-";
                 }
 
@@ -346,8 +347,6 @@ if (tokens.isEmpty()) {
             }
 
             else if (command.equals("jobs")) {
-                reapJobs(jobs);
-
                 for (int i = 0; i < jobs.size(); i++) {
                     Job job = jobs.get(i);
                     String marker = " ";
