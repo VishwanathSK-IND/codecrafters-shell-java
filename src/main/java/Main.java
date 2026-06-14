@@ -1,5 +1,7 @@
 import java.util.Scanner;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Main {
 
@@ -23,6 +25,34 @@ public class Main {
         return null;
     }
 
+    public static List<String> parseCommand(String input) {
+        List<String> tokens = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+
+        boolean inSingleQuote = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuote = !inSingleQuote;
+            } else if (Character.isWhitespace(c) && !inSingleQuote) {
+                if (current.length() > 0) {
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+            } else {
+                current.append(c);
+            }
+        }
+
+        if (current.length() > 0) {
+            tokens.add(current.toString());
+        }
+
+        return tokens;
+    }
+
     public static void main(String[] args) {
 
         Scanner scanner = new Scanner(System.in);
@@ -39,28 +69,36 @@ public class Main {
                 continue;
             }
 
-            String[] parts = input.split(" ", 2);
+            List<String> tokens = parseCommand(input);
 
-            if (parts[0].equals("exit")) {
+            if (tokens.isEmpty()) {
+                continue;
+            }
+
+            String command = tokens.get(0);
+
+            if (command.equals("exit")) {
                 break;
             }
 
-            else if (parts[0].equals("echo")) {
+            else if (command.equals("echo")) {
 
-                if (parts.length > 1) {
-                    System.out.println(parts[1]);
-                } else {
-                    System.out.println();
+                for (int i = 1; i < tokens.size(); i++) {
+                    if (i > 1) {
+                        System.out.print(" ");
+                    }
+                    System.out.print(tokens.get(i));
                 }
+                System.out.println();
             }
 
-            else if (parts[0].equals("pwd")) {
+            else if (command.equals("pwd")) {
                 System.out.println(currentDirectory.getAbsolutePath());
             }
 
-            else if (parts[0].equals("cd")) {
+            else if (command.equals("cd")) {
 
-                if (parts.length < 2) {
+                if (tokens.size() < 2) {
                     continue;
                 }
 
@@ -68,18 +106,20 @@ public class Main {
 
                     File targetDir;
 
-                    if (parts[1].equals("~")) {
+                    String path = tokens.get(1);
+
+                    if (path.equals("~")) {
 
                         String home = System.getenv("HOME");
                         targetDir = new File(home);
 
-                    } else if (new File(parts[1]).isAbsolute()) {
+                    } else if (new File(path).isAbsolute()) {
 
-                        targetDir = new File(parts[1]);
+                        targetDir = new File(path);
 
                     } else {
 
-                        targetDir = new File(currentDirectory, parts[1]);
+                        targetDir = new File(currentDirectory, path);
                     }
 
                     targetDir = targetDir.getCanonicalFile();
@@ -87,52 +127,51 @@ public class Main {
                     if (targetDir.exists() && targetDir.isDirectory()) {
                         currentDirectory = targetDir;
                     } else {
-                        System.out.println("cd: " + parts[1] + ": No such file or directory");
+                        System.out.println("cd: " + path + ": No such file or directory");
                     }
 
                 } catch (Exception e) {
-                    System.out.println("cd: " + parts[1] + ": No such file or directory");
+                    System.out.println("cd: " + tokens.get(1) + ": No such file or directory");
                 }
             }
 
-            else if (parts[0].equals("type")) {
+            else if (command.equals("type")) {
 
-                if (parts.length < 2) {
+                if (tokens.size() < 2) {
                     continue;
                 }
 
-                String command = parts[1];
+                String target = tokens.get(1);
 
-                if (command.equals("echo")
-                        || command.equals("exit")
-                        || command.equals("type")
-                        || command.equals("pwd")
-                        || command.equals("cd")) {
+                if (target.equals("echo")
+                        || target.equals("exit")
+                        || target.equals("type")
+                        || target.equals("pwd")
+                        || target.equals("cd")) {
 
-                    System.out.println(command + " is a shell builtin");
+                    System.out.println(target + " is a shell builtin");
                 } else {
 
-                    String executablePath = findExecutable(command);
+                    String executablePath = findExecutable(target);
 
                     if (executablePath != null) {
-                        System.out.println(command + " is " + executablePath);
+                        System.out.println(target + " is " + executablePath);
                     } else {
-                        System.out.println(command + ": not found");
+                        System.out.println(target + ": not found");
                     }
                 }
             }
 
             else {
 
-                String executablePath = findExecutable(parts[0]);
+                String executablePath = findExecutable(command);
 
                 if (executablePath != null) {
 
                     try {
 
-                        String[] commandArgs = input.split(" ");
+                        ProcessBuilder pb = new ProcessBuilder(tokens);
 
-                        ProcessBuilder pb = new ProcessBuilder(commandArgs);
                         pb.directory(currentDirectory);
                         pb.inheritIO();
 
