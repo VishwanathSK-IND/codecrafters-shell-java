@@ -99,6 +99,7 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
 
         File currentDirectory = new File(System.getProperty("user.dir"));
+        int nextJobNumber = 1;
 
         while (true) {
 
@@ -120,10 +121,10 @@ public class Main {
 String stderrRedirect = null;
 
 boolean appendStdout = false;
-boolean appendStderr = false;
+            boolean appendStderr = false;
+            boolean isBackgroundJob = false;
 
             List<String> commandTokens = new ArrayList<>();
-
             for (int i = 0; i < tokens.size(); i++) {
 
                 String token = tokens.get(i);
@@ -170,6 +171,11 @@ if (token.equals(">>") || token.equals("1>>")) {
                 }
 
                 commandTokens.add(token);
+            }
+
+            if (!commandTokens.isEmpty() && commandTokens.get(commandTokens.size() - 1).equals("&")) {
+                isBackgroundJob = true;
+                commandTokens.remove(commandTokens.size() - 1);
             }
 
             tokens = commandTokens;
@@ -378,7 +384,13 @@ if (tokens.isEmpty()) {
                         }
 
                         Process process = pb.start();
-                        process.waitFor();
+
+                        if (isBackgroundJob) {
+                            System.out.println("[" + nextJobNumber + "] " + process.pid());
+                            nextJobNumber++;
+                        } else {
+                            process.waitFor();
+                        }
 
                     }
 
