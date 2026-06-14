@@ -55,7 +55,7 @@ public class Main {
             }
 
             else if (parts[0].equals("pwd")) {
-                System.out.println(currentDirectory.getCanonicalPath());
+                System.out.println(currentDirectory.getAbsolutePath());
             }
 
             else if (parts[0].equals("cd")) {
@@ -65,6 +65,7 @@ public class Main {
                 }
 
                 try {
+
                     File targetDir;
 
                     if (new File(parts[1]).isAbsolute()) {
