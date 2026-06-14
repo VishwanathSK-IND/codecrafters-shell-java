@@ -12,12 +12,14 @@ public class Main {
         long pid;
         String command;
         String status;
+        Process process;
 
-        Job(int jobNumber, long pid, String command, String status) {
+        Job(int jobNumber, long pid, String command, String status, Process process) {
             this.jobNumber = jobNumber;
             this.pid = pid;
             this.command = command;
             this.status = status;
+            this.process = process;
         }
     }
 
@@ -308,6 +310,8 @@ if (tokens.isEmpty()) {
             }
 
             else if (command.equals("jobs")) {
+                List<Job> jobsToRemove = new ArrayList<>();
+
                 for (int i = 0; i < jobs.size(); i++) {
                     Job job = jobs.get(i);
                     String marker = " ";
@@ -318,14 +322,29 @@ if (tokens.isEmpty()) {
                         marker = "-";
                     }
 
+                    if (!job.process.isAlive()) {
+                        job.status = "Done";
+                    }
+
+                    String commandText = job.command;
+                    if (job.status.equals("Done")) {
+                        commandText = commandText.replaceAll("\\s*&\\s*$", "");
+                    }
+
                     System.out.printf(
                         "[%d]%s  %-24s%s%n",
                         job.jobNumber,
                         marker,
                         job.status,
-                        job.command
+                        commandText
                     );
+
+                    if (job.status.equals("Done")) {
+                        jobsToRemove.add(job);
+                    }
                 }
+
+                jobs.removeAll(jobsToRemove);
                 continue;
             }
 
@@ -420,7 +439,7 @@ if (tokens.isEmpty()) {
 
                         if (isBackgroundJob) {
                             int jobNumber = nextJobNumber;
-                            jobs.add(new Job(jobNumber, process.pid(), String.join(" ", tokens) + " &", "Running"));
+                            jobs.add(new Job(jobNumber, process.pid(), String.join(" ", tokens) + " &", "Running", process));
                             System.out.println("[" + jobNumber + "] " + process.pid());
                             nextJobNumber++;
                         } else {
