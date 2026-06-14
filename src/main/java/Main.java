@@ -1,5 +1,7 @@
 import java.util.Scanner;
 import java.io.File;
+import java.io.PrintWriter;
+import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -37,7 +39,6 @@ public class Main {
 
             char c = input.charAt(i);
 
-            // Backslash outside quotes
             if (!inSingleQuote && !inDoubleQuote && c == '\\') {
 
                 if (i + 1 < input.length()) {
@@ -46,7 +47,6 @@ public class Main {
                 }
             }
 
-            // Backslash inside double quotes
             else if (inDoubleQuote && c == '\\') {
 
                 if (i + 1 < input.length()) {
@@ -116,6 +116,28 @@ public class Main {
                 continue;
             }
 
+            String redirectFile = null;
+            List<String> commandTokens = new ArrayList<>();
+
+            for (int i = 0; i < tokens.size(); i++) {
+
+                if (tokens.get(i).equals(">") || tokens.get(i).equals("1>")) {
+
+                    if (i + 1 < tokens.size()) {
+                        redirectFile = tokens.get(i + 1);
+                    }
+                    break;
+                }
+
+                commandTokens.add(tokens.get(i));
+            }
+
+            tokens = commandTokens;
+
+            if (tokens.isEmpty()) {
+                continue;
+            }
+
             String command = tokens.get(0);
 
             if (command.equals("exit")) {
@@ -124,20 +146,49 @@ public class Main {
 
             else if (command.equals("echo")) {
 
+                StringBuilder output = new StringBuilder();
+
                 for (int i = 1; i < tokens.size(); i++) {
 
                     if (i > 1) {
-                        System.out.print(" ");
+                        output.append(" ");
                     }
 
-                    System.out.print(tokens.get(i));
+                    output.append(tokens.get(i));
                 }
 
-                System.out.println();
+                if (redirectFile != null) {
+
+                    try (PrintWriter writer =
+                            new PrintWriter(new FileWriter(redirectFile))) {
+
+                        writer.println(output.toString());
+
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+
+                } else {
+                    System.out.println(output.toString());
+                }
             }
 
             else if (command.equals("pwd")) {
-                System.out.println(currentDirectory.getAbsolutePath());
+
+                if (redirectFile != null) {
+
+                    try (PrintWriter writer =
+                            new PrintWriter(new FileWriter(redirectFile))) {
+
+                        writer.println(currentDirectory.getAbsolutePath());
+
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+
+                } else {
+                    System.out.println(currentDirectory.getAbsolutePath());
+                }
             }
 
             else if (command.equals("cd")) {
@@ -186,13 +237,15 @@ public class Main {
 
                 String target = tokens.get(1);
 
+                String result;
+
                 if (target.equals("echo")
                         || target.equals("exit")
                         || target.equals("type")
                         || target.equals("pwd")
                         || target.equals("cd")) {
 
-                    System.out.println(target + " is a shell builtin");
+                    result = target + " is a shell builtin";
                 }
 
                 else {
@@ -200,12 +253,27 @@ public class Main {
                     String executablePath = findExecutable(target);
 
                     if (executablePath != null) {
-                        System.out.println(target + " is " + executablePath);
+                        result = target + " is " + executablePath;
                     }
 
                     else {
-                        System.out.println(target + ": not found");
+                        result = target + ": not found";
                     }
+                }
+
+                if (redirectFile != null) {
+
+                    try (PrintWriter writer =
+                            new PrintWriter(new FileWriter(redirectFile))) {
+
+                        writer.println(result);
+
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+
+                } else {
+                    System.out.println(result);
                 }
             }
 
@@ -220,7 +288,13 @@ public class Main {
                         ProcessBuilder pb = new ProcessBuilder(tokens);
 
                         pb.directory(currentDirectory);
-                        pb.inheritIO();
+
+                        if (redirectFile != null) {
+                            pb.redirectOutput(new File(redirectFile));
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                        } else {
+                            pb.inheritIO();
+                        }
 
                         Process process = pb.start();
                         process.waitFor();
