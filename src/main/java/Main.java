@@ -3,18 +3,16 @@ import java.util.Scanner;
 public class Main {
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
-
-        while (true) {
+     while (true) {
     System.out.print("$ ");
     String input = scanner.nextLine();
 
-    if (input.equals("exit 0")) {
-        break;
-    }
-
     String[] parts = input.split(" ", 2);
 
-    if (parts[0].equals("echo")) {
+    if (parts[0].equals("exit")) {
+        break;   // or return;
+    }
+    else if (parts[0].equals("echo")) {
         if (parts.length > 1) {
             System.out.println(parts[1]);
         } else {
