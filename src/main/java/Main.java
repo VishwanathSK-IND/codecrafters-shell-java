@@ -151,6 +151,18 @@ if (token.equals(">>") || token.equals("1>>")) {
 
                     if (i + 1 < tokens.size()) {
                         stderrRedirect = tokens.get(i + 1);
+                        appendStderr = false;
+                    }
+
+                    i++;
+                    continue;
+                }
+
+                if (token.equals("2>>")) {
+
+                    if (i + 1 < tokens.size()) {
+                        stderrRedirect = tokens.get(i + 1);
+                        appendStderr = true;
                     }
 
                     i++;
@@ -171,7 +183,9 @@ if (stderrRedirect != null) {
             parent.mkdirs();
         }
 
-        new PrintWriter(errFile).close();
+        try (PrintWriter writer = new PrintWriter(new FileWriter(errFile, appendStderr))) {
+            writer.flush();
+        }
     } catch (Exception e) {
         e.printStackTrace();
     }
@@ -341,7 +355,11 @@ if (tokens.isEmpty()) {
                         }
 
                         if (stderrRedirect != null) {
-                            pb.redirectError(new File(stderrRedirect));
+                            if (appendStderr) {
+                                pb.redirectError(ProcessBuilder.Redirect.appendTo(new File(stderrRedirect)));
+                            } else {
+                                pb.redirectError(new File(stderrRedirect));
+                            }
                         }
 
                         if (stdoutRedirect == null && stderrRedirect == null) {
