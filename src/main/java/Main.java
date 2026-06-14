@@ -55,7 +55,7 @@ public class Main {
             }
 
             else if (parts[0].equals("pwd")) {
-                System.out.println(currentDirectory.getAbsolutePath());
+                System.out.println(currentDirectory.getCanonicalPath());
             }
 
             else if (parts[0].equals("cd")) {
@@ -64,11 +64,24 @@ public class Main {
                     continue;
                 }
 
-                File targetDir = new File(parts[1]);
+                try {
+                    File targetDir;
 
-                if (targetDir.exists() && targetDir.isDirectory()) {
-                    currentDirectory = targetDir;
-                } else {
+                    if (new File(parts[1]).isAbsolute()) {
+                        targetDir = new File(parts[1]);
+                    } else {
+                        targetDir = new File(currentDirectory, parts[1]);
+                    }
+
+                    targetDir = targetDir.getCanonicalFile();
+
+                    if (targetDir.exists() && targetDir.isDirectory()) {
+                        currentDirectory = targetDir;
+                    } else {
+                        System.out.println("cd: " + parts[1] + ": No such file or directory");
+                    }
+
+                } catch (Exception e) {
                     System.out.println("cd: " + parts[1] + ": No such file or directory");
                 }
             }
