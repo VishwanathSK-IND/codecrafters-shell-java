@@ -30,6 +30,7 @@ public class Main {
         while (true) {
 
             System.out.print("$ ");
+
             String input = scanner.nextLine();
 
             if (input.isEmpty()) {
@@ -43,11 +44,16 @@ public class Main {
             }
 
             else if (parts[0].equals("echo")) {
+
                 if (parts.length > 1) {
                     System.out.println(parts[1]);
                 } else {
                     System.out.println();
                 }
+            }
+
+            else if (parts[0].equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
             }
 
             else if (parts[0].equals("type")) {
@@ -76,10 +82,6 @@ public class Main {
                 }
             }
 
-            else if (parts[0].equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
-            }
-
             else {
 
                 String executablePath = findExecutable(parts[0]);
@@ -87,12 +89,10 @@ public class Main {
                 if (executablePath != null) {
 
                     try {
+                        String[] commandArgs = input.split(" ");
 
-                        String[] userArgs = input.split(" ");
+                        ProcessBuilder pb = new ProcessBuilder(commandArgs);
 
-                        userArgs[0] = executablePath;
-
-                        ProcessBuilder pb = new ProcessBuilder(userArgs);
                         pb.inheritIO();
 
                         Process process = pb.start();
@@ -111,5 +111,3 @@ public class Main {
         scanner.close();
     }
 }
-
-
