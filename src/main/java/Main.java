@@ -1,4 +1,4 @@
-import java.util.Scanner;
+﻿import java.util.Scanner;
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -32,9 +32,10 @@ public class Main {
 
         while ((bytesRead = in.read(buffer)) != -1) {
             out.write(buffer, 0, bytesRead);
+            out.flush();
         }
 
-        out.flush();
+        
     }
 
     private static int getNextJobNumber(List<Job> jobs) {
