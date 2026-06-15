@@ -241,9 +241,14 @@ public class Main {
                             });
 
                             pipeThread.start();
-                            left.waitFor();
-                            pipeThread.join();
+
                             right.waitFor();
+
+                            if (left.isAlive()) {
+                                left.destroy();
+                            }
+
+                            pipeThread.join();
                             continue;
                         } catch (Exception e) {
                             e.printStackTrace();
