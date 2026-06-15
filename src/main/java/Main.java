@@ -1,9 +1,12 @@
 import java.util.Scanner;
 import java.io.File;
-import java.io.PrintWriter;
 import java.io.FileWriter;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.PrintWriter;
 import java.util.ArrayList;
-import java.util.List; 
+import java.util.List;
 
 public class Main {
 
@@ -21,6 +24,17 @@ public class Main {
             this.status = status;
             this.process = process;
         }
+    }
+
+    private static void pipeStreams(InputStream in, OutputStream out) throws IOException {
+        byte[] buffer = new byte[8192];
+        int bytesRead;
+
+        while ((bytesRead = in.read(buffer)) != -1) {
+            out.write(buffer, 0, bytesRead);
+        }
+
+        out.flush();
     }
 
     private static int getNextJobNumber(List<Job> jobs) {
@@ -189,6 +203,53 @@ public class Main {
 
             if (tokens.isEmpty()) {
                 continue;
+            }
+
+            int pipeIndex = tokens.indexOf("|");
+
+            if (pipeIndex != -1) {
+                if (pipeIndex > 0 && pipeIndex < tokens.size() - 1) {
+                    List<String> leftCommand = new ArrayList<>(tokens.subList(0, pipeIndex));
+                    List<String> rightCommand = new ArrayList<>(tokens.subList(pipeIndex + 1, tokens.size()));
+
+                    if (!leftCommand.isEmpty() && !rightCommand.isEmpty()
+                            && findExecutable(leftCommand.get(0)) != null
+                            && findExecutable(rightCommand.get(0)) != null) {
+                        try {
+                            ProcessBuilder leftPb = new ProcessBuilder(leftCommand);
+                            leftPb.directory(currentDirectory);
+                            leftPb.redirectError(ProcessBuilder.Redirect.INHERIT);
+                            leftPb.redirectOutput(ProcessBuilder.Redirect.PIPE);
+
+                            Process left = leftPb.start();
+
+                            ProcessBuilder rightPb = new ProcessBuilder(rightCommand);
+                            rightPb.directory(currentDirectory);
+                            rightPb.redirectInput(ProcessBuilder.Redirect.PIPE);
+                            rightPb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+                            rightPb.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+                            Process right = rightPb.start();
+
+                            Thread pipeThread = new Thread(() -> {
+                                try (InputStream in = left.getInputStream();
+                                     OutputStream out = right.getOutputStream()) {
+                                    pipeStreams(in, out);
+                                } catch (IOException e) {
+                                    e.printStackTrace();
+                                }
+                            });
+
+                            pipeThread.start();
+                            left.waitFor();
+                            pipeThread.join();
+                            right.waitFor();
+                            continue;
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                        }
+                    }
+                }
             }
 
             String stdoutRedirect = null;
